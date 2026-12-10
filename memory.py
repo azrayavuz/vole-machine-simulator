@@ -49,3 +49,22 @@ def parse_program_lines(lines):
         entries.append((addr, val_part.upper()))
 
     return entries, errors 
+    
+def load_program_from_file(filepath):
+    memory = create_memory()
+    try:
+        with open(filepath, "r", encoding="utf-8") as file:
+            lines = file.readlines()
+    except OSError as exc:
+        return memory, memory.copy(), [f"File error: {exc}"]
+
+    entries, errors = parse_program_lines(lines)
+    if errors:
+        return create_memory(), create_memory(), errors
+
+    for addr, val_hex in entries:
+        for i in range(0, len(val_hex), 2):
+            byte_val = int(val_hex[i : i + 2], 16)
+            memory[addr + (i // 2)] = byte_val
+
+    return memory, memory.copy(), []
