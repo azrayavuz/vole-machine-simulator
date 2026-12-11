@@ -67,3 +67,24 @@ def load_program_from_file(filepath):
             memory[addr + (i // 2)] = byte_val
 
     return memory, memory.copy(), [] 
+
+def read_byte(memory, addr):
+    return memory[addr & 0xFF]
+
+
+def write_byte(memory, addr, value):
+    memory[addr & 0xFF] = value & 0xFF
+
+
+def read_instruction(memory, pc):
+    high = memory[pc & 0xFF]
+    low = memory[(pc + 1) & 0xFF]
+    return (high << 8) | low
+
+
+def get_changed_memory(initial_memory, current_memory):
+    changed = []
+    for addr in range(MEMORY_SIZE):
+        if current_memory[addr] != initial_memory[addr]:
+            changed.append((addr, current_memory[addr]))
+    return changed
