@@ -1,15 +1,14 @@
 """Vole machine memory module."""
 
 MEMORY_SIZE = 256
-
+HEX_CHARS = set("0123456789ABCDEFabcdef")
 
 def create_memory():
     return [0] * MEMORY_SIZE 
 
 def clean_line(line):
-without_comments = line.split(";")[0]
-return without_comments.strip()
-HEX_CHARS = set("0123456789ABCDEFabcdef")
+    without_comments = line.split(";")[0]
+    return without_comments.strip()
 
 
 def is_valid_hex(text, length):
@@ -67,4 +66,4 @@ def load_program_from_file(filepath):
             byte_val = int(val_hex[i : i + 2], 16)
             memory[addr + (i // 2)] = byte_val
 
-    return memory, memory.copy(), []
+    return memory, memory.copy(), [] 
