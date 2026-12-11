@@ -11,6 +11,10 @@ MAX_EXPONENT = 3
 NORMAL_MANTISSA = 0b1000
 
 
+class FloatOverflowError(Exception):
+    pass
+
+
 def is_zero(value):
     return value == 0
 
@@ -26,3 +30,31 @@ def join(sign, exponent, mantissa):
     stored_exponent = exponent + EXPONENT_BIAS
     return (sign << SIGN_SHIFT) | (stored_exponent << EXPONENT_SHIFT) | mantissa
 
+
+def normalize(sign, mantissa, exponent):
+    if is_zero(mantissa):
+        return 0
+    while mantissa > MANTISSA_MASK:
+        mantissa >>= 1
+        exponent += 1
+    while mantissa < NORMAL_MANTISSA:
+        mantissa <<= 1
+        exponent -= 1
+    if exponent > MAX_EXPONENT:
+        raise FloatOverflowError("FLOAT OVERFLOW")
+    if exponent < MIN_EXPONENT:
+        return 0
+    return join(sign, exponent, mantissa)
+
+
+def to_float(byte):
+    sign, exponent, mantissa = split(byte)
+    value = (mantissa / 16) * (2 ** exponent)
+    return -value if sign else value
+
+
+def format_value(byte):
+    value = to_float(byte)
+    if is_zero(value):
+        return "0"
+    return f"{value:g}"
