@@ -4,6 +4,7 @@ from float8 import FloatOverflowError, add as float8_add, format_value
 from memory import ( 
     get_changed_memory, 
     is_valid_hex,
+    load_program_from_file,
     read_byte,
     write_byte,
 )
@@ -82,7 +83,7 @@ def final_state_text(reason, pc, regs, init_mem, mem):
         for addr, val in changed:
             lines.append(f"{addr:02X}: {val:02X}")
     return "\n".join(lines) 
-    
+
 def disasm(ir):
     op = (ir >> 12) & 0xF
     r = (ir >> 8) & 0xF
@@ -206,3 +207,39 @@ def simulate(mem, start_pc):
         stop_reason = "STEP LIMIT REACHED"
 
     return out_list, trace_lines, stop_reason, cpu.pc, cpu.reg
+
+def main(argv=None):
+    if argv is None:
+        argv = sys.argv[1:]
+
+    program_file, show_trace, start_pc, arg_errors = read_cli_args(argv)
+    if arg_errors:
+        for err in arg_errors:
+            print(err)
+        return
+
+    mem, init_mem, load_errors = load_program_from_file(program_file)
+    if load_errors:
+        for err in load_errors:
+            print(err)
+        return
+
+    out_list, trace_lines, stop_reason, end_pc, regs = simulate(mem, start_pc)
+
+    print("OUTPUT:")
+    if len(out_list) == 0:
+        print("None")
+    else:
+        for item in out_list:
+            print(item)
+
+    if show_trace:
+        print("TRACE:")
+        for line in trace_lines:
+            print(line)
+
+    print(final_state_text(stop_reason, end_pc, regs, init_mem, mem))
+
+
+if __name__ == "__main__":
+    main()
