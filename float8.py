@@ -58,3 +58,23 @@ def format_value(byte):
     if is_zero(value):
         return "0"
     return f"{value:g}"
+
+
+def add(first, second):
+    sign_a, exponent_a, mantissa_a = split(first)
+    sign_b, exponent_b, mantissa_b = split(second)
+
+    if is_zero(mantissa_a):
+        return normalize(sign_b, mantissa_b, exponent_b)
+    if is_zero(mantissa_b):
+        return normalize(sign_a, mantissa_a, exponent_a)
+
+    exponent = max(exponent_a, exponent_b)
+    mantissa_a >>= exponent - exponent_a
+    mantissa_b >>= exponent - exponent_b
+
+    total = (-mantissa_a if sign_a else mantissa_a) + (-mantissa_b if sign_b else mantissa_b)
+    if is_zero(total):
+        return 0
+    sign = 1 if total < 0 else 0
+    return normalize(sign, abs(total), exponent)
