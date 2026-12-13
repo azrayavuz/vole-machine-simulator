@@ -1,11 +1,15 @@
 """Vole CPU core module."""
 
-REGISTER_COUNT = 16
+REGISTER_COUNT = 16  # Vole mimarisinde toplam 16 adet (R0-RF) register bulunur
 
 
 def create_registers():
+    # Başlangıçta tüm register değerlerini 0 olarak oluşturur
     return [0] * REGISTER_COUNT
+
+
 def disassemble(ir):
+    # 16-bit komutu (IR) alanlarına ayırıp okunabilir assembly metnine çevirir
     opcode = (ir >> 12) & 0xF
     R = (ir >> 8) & 0xF
     S = (ir >> 4) & 0xF
@@ -35,6 +39,7 @@ def disassemble(ir):
 
 class CPU:
     def __init__(self, memory):
+        # CPU bileşenlerini (register'lar, PC, IR, bellek ve durum bayrakları) başlatır
         self.reg = create_registers()
         self.pc = 0
         self.ir = 0
@@ -45,38 +50,49 @@ class CPU:
         self.trace = []
 
     def step(self):
+        # CPU durmuşsa yeni adım çalıştırma
         if self.halted:
             return
 
+        # Fetch (Getirme): Bellekteki 2 byte'lık komutu okur ve PC'yi sonraki komuta ilerletir
         pc_before = self.pc & 0xFF
         next_addr = (pc_before + 1) & 0xFF
         self.ir = (self.memory[pc_before] << 8) | self.memory[next_addr]
         self.pc = (pc_before + 2) & 0xFF
 
+        # Decode (Çözme): Komutun opcode ve register alanlarını ayırır
         opcode = (self.ir >> 12) & 0xF
         R = (self.ir >> 8) & 0xF
         S = (self.ir >> 4) & 0xF
         T = self.ir & 0xF
 
+        # Execute (Çalıştırma): Opcode'a göre ilgili işlemi yapar
         overflow = False
         if opcode == 2:
+            # LOAD: R register'ına doğrudan xy sabit değerini yükler
             self.reg[R] = self.ir & 0xFF
         elif opcode == 4:
+            # MOVE: S register'ındaki değeri T register'ına kopyalar
             self.reg[T] = self.reg[S] & 0xFF
         elif opcode == 5:
+            # ADD: S ve T register'larını 8-bit ikiye tümleyen olarak toplar, sonucu R'ye yazar
             a = self.reg[S] & 0xFF
             b = self.reg[T] & 0xFF
             result = (a + b) & 0xFF
             self.reg[R] = result
-            # İki değer aynı işaretliyken sonuç farklı işaretli çıkarsa two's complement taşması olur.
+            # İki değer aynı işaretliyken sonuç farklı işaretli çıkarsa taşma (overflow) olur
             overflow = ((a >> 7) & 1) == ((b >> 7) & 1) and ((result >> 7) & 1) != ((a >> 7) & 1)
         elif opcode == 7:
+            # OR: S ve T üzerinde bit düzeyinde VEYA işlemi yapar
             self.reg[R] = (self.reg[S] | self.reg[T]) & 0xFF
         elif opcode == 8:
+            # AND: S ve T üzerinde bit düzeyinde VE işlemi yapar
             self.reg[R] = (self.reg[S] & self.reg[T]) & 0xFF
         elif opcode == 9:
+            # XOR: S ve T üzerinde bit düzeyinde özel VEYA işlemi yapar
             self.reg[R] = (self.reg[S] ^ self.reg[T]) & 0xFF
         elif opcode == 0xA:
+            # ROR: R değerini sağa doğru T bit dairesel olarak kaydırır
             count = self.ir & 0xF
             value = self.reg[R] & 0xFF
             for _ in range(count):
@@ -84,22 +100,27 @@ class CPU:
                 value = ((value >> 1) | (lsb << 7)) & 0xFF
             self.reg[R] = value
         elif opcode == 0xB:
+            # JMPEQ: R değeri R0'a eşitse PC'yi xy adresine atlatır
             if (self.reg[0] & 0xFF) == (self.reg[R] & 0xFF):
                 self.pc = self.ir & 0xFF
         elif opcode == 0xC:
+            # HALT: PC'yi durma adresinde sabitler ve CPU'yu durdurur
             self.pc = pc_before
             self.halted = True
             self.stop_reason = "HALT"
         else:
+            # Tanımsız komut gelirse hatayı kaydedip CPU'yu durdurur
             self.pc = pc_before
             self.halted = True
             self.stop_reason = f"INVALID INSTRUCTION at PC={pc_before:02X}"
 
+        # Çalıştırılan adımın bilgisini trace geçmişine ekler
         ovf_text = " OVERFLOW" if overflow else ""
         self.trace.append(
             f"PC={pc_before:02X} IR={self.ir:04X} | {disassemble(self.ir)} | next_PC={self.pc:02X}{ovf_text}"
         )
 
+        # Sonsuz döngüleri önlemek için adım sayısını kontrol eder
         self.steps += 1
         if self.steps > 1000 and not self.halted:
             self.halted = True
