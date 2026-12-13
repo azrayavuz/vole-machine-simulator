@@ -104,9 +104,45 @@ class CPU:
 
 
 if __name__ == "__main__":
-    mem = [0] * 256
-    mem[0] = 0x20
-    mem[1] = 0x05
-    cpu = CPU(mem)
-    cpu.step()
-    print(cpu.reg[0])
+    # 1. PROGRAM: Döngü ve atlama (JMPEQ)
+    # R0 = 0x00, R1 = 0x00 -> R1 == R0 olduğu için PC=0x06'daki HALT'a atlar
+    mem1 = [0] * 256
+    prog1 = [
+        0x20, 0x00,  # PC=00: R0 = 0x00
+        0x21, 0x00,  # PC=02: R1 = 0x00
+        0xB1, 0x06,  # PC=04: R1 == R0 ise PC = 0x06'ya atla
+        0x22, 0xFF,  # PC=06: (atlanırsa buraya gelir) R2 = 0xFF
+        0xC0, 0x00,  # PC=08: HALT
+    ]
+    for i, b in enumerate(prog1):
+        mem1[i] = b
+
+    cpu1 = CPU(mem1)
+    while not cpu1.halted:
+        cpu1.step()
+
+    print("--- PROGRAM 1 (Atlama / JMPEQ) ---")
+    for line in cpu1.trace:
+        print(line)
+    print("R2 (atlanmamışsa 0 olmalı):", cpu1.reg[2], "| Durma:", cpu1.stop_reason)
+
+    # 2. PROGRAM: İkiye tümleyen toplama ve taşma (opcode == 5)
+    # R1 = 0x7F (+127), R2 = 0x01 (+1), R3 = R1 + R2 -> OVERFLOW
+    mem2 = [0] * 256
+    prog2 = [
+        0x21, 0x7F,  # PC=00: R1 = 0x7F
+        0x22, 0x01,  # PC=02: R2 = 0x01
+        0x53, 0x12,  # PC=04: R3 = R1 + R2
+        0xC0, 0x00,  # PC=06: HALT
+    ]
+    for i, b in enumerate(prog2):
+        mem2[i] = b
+
+    cpu2 = CPU(mem2)
+    while not cpu2.halted:
+        cpu2.step()
+
+    print("\n--- PROGRAM 2 (İkiye Tümleyen Toplama) ---")
+    for line in cpu2.trace:
+        print(line)
+    print("R3:", hex(cpu2.reg[3]), "| Durma:", cpu2.stop_reason)
