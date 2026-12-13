@@ -5,6 +5,33 @@ REGISTER_COUNT = 16
 
 def create_registers():
     return [0] * REGISTER_COUNT
+def disassemble(ir):
+    opcode = (ir>>12) & 0xF
+    R = (ir>>8) & 0xF
+    S = (ir>>4) & 0xF
+    T = ir & 0xF
+    xy = ir & 0xFF
+
+    if opcode == 2:
+        return f"LOAD R{R} = 0x{xy:02X}"
+    if opcode == 4:
+        return f"MOVE R{S} , R{T}"
+    if opcode == 5:
+        return f"ADD R{R} , R{S} , R{T}"
+    if opcode == 7:
+        return f"OR R{R} , R{S} , R{T}"
+    if opcode == 8:
+        return f"AND R{R} , R{S} , R{T}"
+    if opcode == 9:
+        return f"XOR R{R} , R{S} , R{T}"
+    if opcode == 0xA:
+        return f"ROR R{R} , {T}"
+    if opcode == 0xB:
+        return f"JMPEQ R{R} , 0x{xy:02X}"
+    if opcode == 0xC:
+        return f"HALT"
+    return f"INVALID 0x{ir:04X}"
+
 class CPU:
     def __init__(self, memory):
         self.reg = create_registers()
@@ -14,6 +41,7 @@ class CPU:
         self.halted = False
         self.stop_reason = None
         self.steps = 0
+        self.trace = []
 
     def step(self):
         if self.halted:
@@ -29,6 +57,7 @@ class CPU:
         S = (self.ir >> 4) & 0xF
         T = self.ir & 0xF
 
+        overflow = False
         if opcode == 2:
             self.reg[R] = self.ir & 0xFF
         elif opcode == 4:
@@ -62,6 +91,11 @@ class CPU:
         else:
             self.halted = True
             self.stop_reason = f"INVALID INSTRUCTION at PC={pc_before:02X}"
+
+        ovf_text = " OVERFLOW" if overflow else ""
+        self.trace.append(
+            f"PC={pc_before:02X} IR={self.ir:04X} | {disassemble(self.ir)} | next_PC={self.pc:02X}{ovf_text}"
+        )
 
         self.steps += 1
         if self.steps >= 1000 and not self.halted:
