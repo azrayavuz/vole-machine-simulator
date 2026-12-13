@@ -6,31 +6,32 @@ REGISTER_COUNT = 16
 def create_registers():
     return [0] * REGISTER_COUNT
 def disassemble(ir):
-    opcode = (ir>>12) & 0xF
-    R = (ir>>8) & 0xF
-    S = (ir>>4) & 0xF
+    opcode = (ir >> 12) & 0xF
+    R = (ir >> 8) & 0xF
+    S = (ir >> 4) & 0xF
     T = ir & 0xF
     xy = ir & 0xFF
 
     if opcode == 2:
-        return f"LOAD R{R} = 0x{xy:02X}"
+        return f"LOAD R{R:X} = 0x{xy:02X}"
     if opcode == 4:
-        return f"MOVE R{S} , R{T}"
+        return f"MOVE R{S:X} , R{T:X}"
     if opcode == 5:
-        return f"ADD R{R} , R{S} , R{T}"
+        return f"ADD R{R:X} , R{S:X} , R{T:X}"
     if opcode == 7:
-        return f"OR R{R} , R{S} , R{T}"
+        return f"OR R{R:X} , R{S:X} , R{T:X}"
     if opcode == 8:
-        return f"AND R{R} , R{S} , R{T}"
+        return f"AND R{R:X} , R{S:X} , R{T:X}"
     if opcode == 9:
-        return f"XOR R{R} , R{S} , R{T}"
+        return f"XOR R{R:X} , R{S:X} , R{T:X}"
     if opcode == 0xA:
-        return f"ROR R{R} , {T}"
+        return f"ROR R{R:X} , {T:X}"
     if opcode == 0xB:
-        return f"JMPEQ R{R} , 0x{xy:02X}"
+        return f"JMPEQ R{R:X} , 0x{xy:02X}"
     if opcode == 0xC:
-        return f"HALT"
+        return "HALT"
     return f"INVALID 0x{ir:04X}"
+
 
 class CPU:
     def __init__(self, memory):
@@ -47,10 +48,10 @@ class CPU:
         if self.halted:
             return
 
-        pc_before = self.pc
-        next_addr = (self.pc + 1) & 0xFF
-        self.ir = (self.memory[self.pc] << 8) | self.memory[next_addr]
-        self.pc = (self.pc + 2) & 0xFF
+        pc_before = self.pc & 0xFF
+        next_addr = (pc_before + 1) & 0xFF
+        self.ir = (self.memory[pc_before] << 8) | self.memory[next_addr]
+        self.pc = (pc_before + 2) & 0xFF
 
         opcode = (self.ir >> 12) & 0xF
         R = (self.ir >> 8) & 0xF
@@ -61,14 +62,14 @@ class CPU:
         if opcode == 2:
             self.reg[R] = self.ir & 0xFF
         elif opcode == 4:
-            self.reg[T] = self.reg[S]
+            self.reg[T] = self.reg[S] & 0xFF
         elif opcode == 5:
-            a = self.reg[S]
-            b = self.reg[T]
+            a = self.reg[S] & 0xFF
+            b = self.reg[T] & 0xFF
             result = (a + b) & 0xFF
             self.reg[R] = result
-            overflow = ((a>>7) & 1) == ((b>>7) & 1) and ((result>>7) & 1) != ((a>>7) & 1) # overflow gerçekleşmesi için iki değerin de aynı işaretli olması gerekiyor.
-                                                                                          # bu koşul sağlanıyorken sonuç değerlerden farklı işaretli ise taşma olmuştur.
+            # İki değer aynı işaretliyken sonuç farklı işaretli çıkarsa two's complement taşması olur.
+            overflow = ((a >> 7) & 1) == ((b >> 7) & 1) and ((result >> 7) & 1) != ((a >> 7) & 1)
         elif opcode == 7:
             self.reg[R] = (self.reg[S] | self.reg[T]) & 0xFF
         elif opcode == 8:
@@ -77,18 +78,20 @@ class CPU:
             self.reg[R] = (self.reg[S] ^ self.reg[T]) & 0xFF
         elif opcode == 0xA:
             count = self.ir & 0xF
-            value = self.reg[R]
+            value = self.reg[R] & 0xFF
             for _ in range(count):
                 lsb = value & 1
                 value = ((value >> 1) | (lsb << 7)) & 0xFF
             self.reg[R] = value
         elif opcode == 0xB:
-            if self.reg[0] == self.reg[R]:
+            if (self.reg[0] & 0xFF) == (self.reg[R] & 0xFF):
                 self.pc = self.ir & 0xFF
         elif opcode == 0xC:
+            self.pc = pc_before
             self.halted = True
             self.stop_reason = "HALT"
         else:
+            self.pc = pc_before
             self.halted = True
             self.stop_reason = f"INVALID INSTRUCTION at PC={pc_before:02X}"
 
@@ -98,19 +101,19 @@ class CPU:
         )
 
         self.steps += 1
-        if self.steps >= 1000 and not self.halted:
+        if self.steps > 1000 and not self.halted:
             self.halted = True
             self.stop_reason = "STEP LIMIT REACHED"
 
 
 if __name__ == "__main__":
     # 1. PROGRAM: Döngü ve atlama (JMPEQ)
-    # R0 = 0x00, R1 = 0x00 -> R1 == R0 olduğu için PC=0x06'daki HALT'a atlar
+    # R0 = 0x00, R1 = 0x00 -> R1 == R0 olduğu için PC=0x06'yı atlayıp PC=0x08'deki HALT'a gider
     mem1 = [0] * 256
     prog1 = [
         0x20, 0x00,  # PC=00: R0 = 0x00
         0x21, 0x00,  # PC=02: R1 = 0x00
-        0xB1, 0x06,  # PC=04: R1 == R0 ise PC = 0x06'ya atla
+        0xB1, 0x08,  # PC=04: R1 == R0 ise PC = 0x08'e atla
         0x22, 0xFF,  # PC=06: (atlanırsa buraya gelir) R2 = 0xFF
         0xC0, 0x00,  # PC=08: HALT
     ]
@@ -124,7 +127,7 @@ if __name__ == "__main__":
     print("--- PROGRAM 1 (Atlama / JMPEQ) ---")
     for line in cpu1.trace:
         print(line)
-    print("R2 (atlanmamışsa 0 olmalı):", cpu1.reg[2], "| Durma:", cpu1.stop_reason)
+    print("R2 (atlanmışsa 0 olmalı):", cpu1.reg[2], "| Durma:", cpu1.stop_reason)
 
     # 2. PROGRAM: İkiye tümleyen toplama ve taşma (opcode == 5)
     # R1 = 0x7F (+127), R2 = 0x01 (+1), R3 = R1 + R2 -> OVERFLOW
