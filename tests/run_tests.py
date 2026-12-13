@@ -37,3 +37,48 @@ def find_tests(selected):
         for name in sorted(missing):
             print(f"? {name}: test dosyası bulunamadı")
     return programs
+
+
+def run_one(program, vole_path, trace):
+    expected_path = program.with_name(program.stem + ".expected.txt")
+
+    if not expected_path.exists() or not expected_path.read_text(encoding="utf-8").strip():
+        return "EKSIK", ["beklenen çıktı yok — hesaplar/SABLON.md ile elle hesapla"]
+
+    cmd = [sys.executable, str(vole_path), str(program)]
+    if trace:
+        cmd.append("--trace")
+
+    try:
+        result = subprocess.run(
+            cmd, capture_output=True, text=True, timeout=TIMEOUT
+        )
+    except subprocess.TimeoutExpired:
+        return "FAIL", [f"simülatör {TIMEOUT} sn içinde bitmedi"]
+    except OSError as exc:
+        return "FAIL", [f"simülatör çalıştırılamadı: {exc}"]
+
+    if result.returncode != 0:
+        detail = [f"çıkış kodu {result.returncode}"]
+        if result.stderr.strip():
+            detail += ["stderr:", *result.stderr.strip().split("\n")[:10]]
+        return "FAIL", detail
+
+    got = normalize(result.stdout)
+    want = normalize(expected_path.read_text(encoding="utf-8"))
+
+    if got == want:
+        return "PASS", []
+
+    detail = []
+    for i in range(max(len(got), len(want))):
+        g = got[i] if i < len(got) else "<satır yok>"
+        w = want[i] if i < len(want) else "<satır yok>"
+        if g != w:
+            detail.append(f"ilk fark: satır {i + 1}")
+            detail.append(f"  beklenen: {w}")
+            detail.append(f"  gelen  : {g}")
+            break
+    detail.append(f"({len(want)} satır bekleniyordu, {len(got)} satır geldi)")
+    return "FAIL", detail
+
