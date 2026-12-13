@@ -82,3 +82,46 @@ def run_one(program, vole_path, trace):
     detail.append(f"({len(want)} satır bekleniyordu, {len(got)} satır geldi)")
     return "FAIL", detail
 
+
+def main():
+    parser = argparse.ArgumentParser(description="Vole simülatörü test çalıştırıcısı")
+    parser.add_argument("tests", nargs="*", help="sadece bu test(ler)i çalıştır")
+    parser.add_argument("--trace", action="store_true", help="--trace ile çalıştır")
+    parser.add_argument(
+        "--vole",
+        default=str(default_vole_path()),
+        help="vole.py yolu (varsayılan: betiğin yanı veya bir üst klasör)",
+    )
+    args = parser.parse_args()
+
+    vole_path = Path(args.vole)
+    if not vole_path.exists():
+        print(f"vole.py bulunamadı: {vole_path}")
+        print("--vole ../workspace/python/vole-machine-simulator/vole.py ile yol ver.")
+        return 2
+
+    programs = find_tests(args.tests)
+    if not programs:
+        print("tests/ içinde test programı yok.")
+        return 2
+
+    counts = {"PASS": 0, "FAIL": 0, "EKSIK": 0}
+    for program in programs:
+        status, detail = run_one(program, vole_path, args.trace)
+        counts[status] += 1
+        print(f"{status:5}  {program.name}")
+        for line in detail:
+            print(f"       {line}")
+
+    total = len(programs)
+    print()
+    print(
+        f"{counts['PASS']}/{total} geçti"
+        f"  ·  {counts['FAIL']} kaldı  ·  {counts['EKSIK']} beklenen çıktı eksik"
+    )
+    return 1 if counts["FAIL"] else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
+
