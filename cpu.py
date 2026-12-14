@@ -163,7 +163,6 @@ class CPU:
             effect = f"PC={self.pc:02X}"
         elif opcode == 0xC:
             # HALT: PC'yi durma adresinde sabitler ve CPU'yu durdurur
-            self.pc = pc_before
             self.halted = True
             self.stop_reason = "HALT"
             effect = ""
