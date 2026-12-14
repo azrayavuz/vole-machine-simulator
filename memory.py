@@ -2,6 +2,7 @@
 
 MEMORY_SIZE = 256 # Vole makinesinde toplam 256 byte (00h - FFh) bellek var
 HEX_CHARS = set("0123456789ABCDEFabcdef")
+FALLBACK_ENCODING = "cp1254"
 
 def create_memory():
     # Başlangıçta tüm bellek hücrelerini 0 olarak oluşturuyorum
@@ -30,19 +31,19 @@ def parse_program_lines(lines):
 
         if cleaned.count(":") != 1:
             # Her satırda tam bir tane ':' ayracı olmalı
-            errors.append(f"Line {line_no}: invalid syntax '{cleaned}'")
+            if ":" not in cleaned:
+                errors.append(f"Line {line_no}: missing ':' in '{cleaned}'")
+            else:
+                errors.append(f"Line {line_no}: too many ':' in '{cleaned}'")
             continue
 
         addr_part, val_part = [p.strip() for p in cleaned.split(":")]
 
-        if not is_valid_hex(addr_part, 2):
-            # Bellek adresi 2 haneli hex olmalı (00 - FF)
-            errors.append(f"Line {line_no}: invalid address '{addr_part}'")
-            continue
-
-        if not (is_valid_hex(val_part, 2) or is_valid_hex(val_part, 4)):
-            # Değer ya 1 byte (2 hex) ya da 2 byte / 1 komut (4 hex) olmalı
-            errors.append(f"Line {line_no}: invalid value '{val_part}'")
+        if not is_valid_hex(addr_part, 2) or not (
+            is_valid_hex(val_part, 2) or is_valid_hex(val_part, 4)
+        ):
+            # Adres 2 haneli, değer ise 2 veya 4 haneli geçerli hex olmalı
+            errors.append(f"Line {line_no}: invalid hex value '{cleaned}'")
             continue
 
         addr = int(addr_part, 16)
@@ -50,21 +51,35 @@ def parse_program_lines(lines):
 
         if addr + byte_count > MEMORY_SIZE:
             # Yazılan byte'lar FF sınırını taşarsa hata ver
-            errors.append(f"Line {line_no}: entry at {addr_part.upper()} exceeds memory FF")
+            errors.append(f"Line {line_no}: value at '{addr_part.upper()}' does not fit in memory")
             continue
 
         entries.append((addr, val_part.upper()))
 
     return entries, errors 
+
+
+def read_lines(filepath):
+    with open(filepath, "rb") as file:
+        raw = file.read()
+    for encoding in ("utf-8-sig", FALLBACK_ENCODING):
+        try:
+            return raw.decode(encoding).splitlines()
+        except UnicodeDecodeError:
+            continue
+    return None
+
     
 def load_program_from_file(filepath):
     memory = create_memory()
     try:
-        with open(filepath, "r", encoding="utf-8") as file:
-            lines = file.readlines()
+        lines = read_lines(filepath)
     except OSError as exc:
         # Dosya okunamazsa boş bellek ve hata mesajı döndür
-        return memory, memory.copy(), [f"File error: {exc}"]
+        return memory, memory.copy(), [f"cannot read '{filepath}': {exc.strerror or exc}"]
+
+    if lines is None:
+        return memory, memory.copy(), [f"'{filepath}' is not a text file"]
 
     entries, errors = parse_program_lines(lines)
     if errors:
