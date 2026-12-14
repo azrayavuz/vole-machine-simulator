@@ -1,0 +1,7 @@
+; C - Kayan nokta: 0.5 + 0.25 = 0.75
+00: 2148   ; R1 <- 0.5
+02: 2238   ; R2 <- 0.25
+04: 6312   ; R3 <- R1 + R2 (float)
+06: F303   ; float olarak yazdir
+08: F300   ; hex olarak yazdir (4C)
+0A: C000
