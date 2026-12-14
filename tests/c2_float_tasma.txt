@@ -1,0 +1,5 @@
+; C - Kayan nokta tasmasi: 7.5 + 7.5 -> FLOAT OVERFLOW
+00: 217F   ; R1 <- 7.5 (en buyuk deger)
+02: 227F   ; R2 <- 7.5
+04: 6312   ; R3 <- R1 + R2 -> us 3'u asar
+06: C000
