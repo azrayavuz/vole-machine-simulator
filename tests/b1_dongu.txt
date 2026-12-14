@@ -1,0 +1,9 @@
+; B - Dongu ve atlama: 3'ten 1'e geri sayim
+00: 2000   ; R0 <- 00 (karsilastirma icin)
+02: 2103   ; R1 <- 03 (sayac)
+04: 22FF   ; R2 <- FF (-1)
+06: F101   ; sayaci yazdir
+08: 5112   ; R1 <- R1 + R2  (sayaci bir azalt)
+0A: B10E   ; R1 == R0 ise 0E'ye atla
+0C: B006   ; kosulsuz geri atlama (R0 == R0)
+0E: C000

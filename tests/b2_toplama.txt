@@ -1,0 +1,6 @@
+; B - Ikiye tumleyen toplama ve tasma: 7F + 01 = 80
+00: 207F   ; R0 <- 7F (127)
+02: 2101   ; R1 <- 01
+04: 5201   ; R2 <- R0 + R1  (80, tasma)
+06: F201   ; isaretli yazdir: -128
+08: C000
