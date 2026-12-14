@@ -43,7 +43,7 @@ def run_one(program, vole_path, trace):
     expected_path = program.with_name(program.stem + ".expected.txt")
 
     if not expected_path.exists() or not expected_path.read_text(encoding="utf-8").strip():
-        return "EKSIK", ["beklenen çıktı yok — hesaplar/SABLON.md ile elle hesapla"]
+        return "EKSIK", ["beklenen çıktı yok — elle hesaplayıp .expected.txt olarak yaz"]
 
     cmd = [sys.executable, str(vole_path), str(program)]
     if trace:
@@ -124,4 +124,3 @@ def main():
 
 if __name__ == "__main__":
     sys.exit(main())
-
