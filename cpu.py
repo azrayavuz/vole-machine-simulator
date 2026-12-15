@@ -165,6 +165,7 @@ class CPU:
             # HALT: PC'yi durma adresinde sabitler ve CPU'yu durdurur
             self.halted = True
             self.stop_reason = "HALT"
+            self.pc = pc_before
             effect = ""
         elif opcode == 0xD:
             # LOAD (dolaylı): T register'ındaki adresten okunan değeri R'ye yükler
