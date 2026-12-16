@@ -1,6 +1,6 @@
 """8-bit floating point module."""
 
-MANTISSA_BITS = 4
+MANTISSA_BITS = 4   
 SIGN_SHIFT = 7
 EXPONENT_SHIFT = MANTISSA_BITS
 EXPONENT_MASK = 0b111
@@ -12,14 +12,17 @@ NORMAL_MANTISSA = 0b1000
 
 
 class FloatOverflowError(Exception):
+     # Üs MAX_EXPONENT'ı aştığında fırlatılan hata
     pass
 
 
 def is_zero(value):
+    # Değerin sıfır olup olmadığını kontrol eder
     return value == 0
 
 
 def split(byte):
+      # 8 bitlik sayıyı parçalarına ayırır: (işaret, gerçek üs, mantisa)
     sign = (byte >> SIGN_SHIFT) & 0b1
     exponent = ((byte >> EXPONENT_SHIFT) & EXPONENT_MASK) - EXPONENT_BIAS
     mantissa = byte & MANTISSA_MASK
@@ -27,11 +30,13 @@ def split(byte):
 
 
 def join(sign, exponent, mantissa):
+    # split'ın tersi: parçaları tekrar 8 bitlik sayıya paketler
     stored_exponent = exponent + EXPONENT_BIAS
     return (sign << SIGN_SHIFT) | (stored_exponent << EXPONENT_SHIFT) | mantissa
 
 
 def normalize(sign, mantissa, exponent):
+     # İşaretsiz mantisa ve üssü normalize edip byte'a çevirir
     if is_zero(mantissa):
         return 0
     while mantissa > MANTISSA_MASK:
@@ -48,12 +53,14 @@ def normalize(sign, mantissa, exponent):
 
 
 def to_float(byte):
+    # 8 bitlik gösterimi normal Python float'ına çevirir
     sign, exponent, mantissa = split(byte)
     value = (mantissa / 16) * (2 ** exponent)
     return -value if sign else value
 
 
 def format_value(byte):
+     # Byte'ı okunabilir metne çevirir
     value = to_float(byte)
     if is_zero(value):
         return "0"
@@ -61,6 +68,7 @@ def format_value(byte):
 
 
 def add(first, second):
+     # İki 8 bitlik sayıyı toplar
     sign_a, exponent_a, mantissa_a = split(first)
     sign_b, exponent_b, mantissa_b = split(second)
 
